@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HeatWatch | Ranch Digital Twin</title>
+  <style>
+    :root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#e8eef5;background:#0d1720}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 70% -10%,#294b58 0,#101d28 42%,#091118 100%)}header{display:flex;justify-content:space-between;gap:20px;align-items:end;padding:28px 34px 18px;max-width:1500px;margin:auto}h1,h2,p{margin:0}h1{font-size:clamp(1.7rem,3vw,2.6rem);letter-spacing:-.04em}.eyebrow{color:#9ab4bd;text-transform:uppercase;font-size:.7rem;letter-spacing:.16em;font-weight:700;margin-bottom:7px}.sub{color:#9ab4bd;margin-top:5px}.pill{border:1px solid #40606b;border-radius:99px;padding:8px 13px;color:#b9d5d4;font-size:.78rem;white-space:nowrap}.layout{max-width:1500px;margin:auto;padding:0 34px 38px;display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px}.stage-card,.panel,.timeline-card{background:#13232dca;border:1px solid #2c4851;border-radius:18px;box-shadow:0 18px 60px #0005;overflow:hidden}.stage-wrap{height:min(68vh,650px);min-height:430px;position:relative;background:#172b32}.stage-wrap canvas{display:block;width:100%;height:100%}    .stage-overlay{position:absolute;left:18px;top:17px;display:flex;gap:8px;flex-wrap:wrap}.toggle{display:flex;background:#102027dd;border:1px solid #46636a;border-radius:9px;padding:3px}.toggle button,.control button{background:transparent;color:#abc2c5;border:0;padding:8px 12px;border-radius:6px;font-weight:700;cursor:pointer}.toggle button.active,.control button.primary{background:#b9dfcf;color:#10251f}.scene-note{position:absolute;right:18px;bottom:16px;color:#b9d0d0;background:#102027d9;border:1px solid #38555b;border-radius:9px;padding:8px 11px;font-size:.73rem}.scene-label{position:absolute;color:#f0f7ed;background:#102027cc;border:1px solid #a8c8b7aa;border-radius:999px;padding:5px 8px;font-size:.64rem;letter-spacing:.07em;font-weight:800;pointer-events:none}.label-sheep{left:25%;top:52%}.label-water{left:61%;top:55%}.label-shade{left:61%;top:29%}.label-workers{left:31%;top:67%}.panel{padding:21px}.panel h2,.timeline-card h2{font-size:1rem;letter-spacing:.02em}.risk{margin:17px 0;padding:16px;border-radius:13px;border:1px solid #d59d68;background:#4b3024}.risk strong{font-size:1.7rem;display:block;letter-spacing:.04em}.risk small{color:#f0c9a7}.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}.fact{background:#1a3039;border-radius:10px;padding:11px}.fact small{display:block;color:#8faeb2;font-size:.68rem;text-transform:uppercase;letter-spacing:.08em}.fact b{font-size:1.1rem}.section-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.13em;color:#8faeb2;font-weight:800;margin:19px 0 9px}.state-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #29434b;color:#c6d6d5;font-size:.88rem}.state-row b{color:#eef6f3}.recommend{color:#d3e6d9;line-height:1.45;font-size:.9rem}.control{display:flex;gap:8px;margin-top:17px}.control button{border:1px solid #416069;background:#1a3038}.slider{margin-top:18px}.slider-head{display:flex;justify-content:space-between;color:#a8c1c3;font-size:.78rem;margin-bottom:6px}input[type=range]{width:100%;accent-color:#b9dfcf}.timeline-card{grid-column:1/-1;padding:20px}.timeline-card svg{display:block;width:100%;height:190px}.legend{display:flex;gap:18px;flex-wrap:wrap;color:#9eb7b9;font-size:.75rem;margin-top:3px}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.details{margin-top:17px;border-top:1px solid #29434b;padding-top:13px}.details summary{cursor:pointer;color:#b9d5d4;font-weight:700}.details p{color:#9eb7b9;font-size:.78rem;line-height:1.5;margin-top:10px}.map-panel{display:none;padding:16px}.map-panel canvas{width:100%;height:100%;min-height:430px;background:#dfe8df;border-radius:12px}.context{position:absolute;left:18px;bottom:16px;display:none;background:#102027ed;border:1px solid #87aaa5;border-radius:10px;padding:11px 13px;max-width:240px;font-size:.78rem;color:#d8e8e4}.context strong{display:block;color:#b9dfcf;margin-bottom:4px}@media(max-width:900px){header{padding:22px 18px 14px;align-items:start;flex-direction:column}.layout{padding:0 18px 24px;display:block}.panel{margin-top:14px}.timeline-card{margin-top:14px}.stage-wrap{min-height:410px;height:58vh}}@media(max-width:520px){.stage-wrap{min-height:350px;height:55vh}.panel{padding:16px}.facts{gap:7px}.timeline-card{padding:14px}.pill{font-size:.7rem}}
+  </style>
+  <style>
+    body{background:#081118}header{height:68px;padding:0 22px;position:relative;z-index:5;background:#09131bee;border-bottom:1px solid #31454d}h1{font-size:1.05rem;text-transform:uppercase;letter-spacing:.04em}.sub{font-size:.78rem;margin-top:3px}.pill{border-radius:6px;padding:8px 13px;font-size:.72rem;background:#3b211bdd;border-color:#784033;color:#f0a38a}.layout{display:block;max-width:none;padding:0;position:relative}.stage-card{border:0;border-radius:0}.stage-wrap{height:calc(100vh - 68px);min-height:560px}.stage-overlay{z-index:3}.camera-reset,.run-live{background:#102027dd;color:#abc2c5;border:1px solid #46636a;border-radius:7px;padding:8px 10px;font-size:.68rem;font-weight:700;cursor:pointer}.run-live{width:100%;margin-top:9px}.run-live:disabled{opacity:.55;cursor:wait}select{width:100%;background:#182d35;color:#d8e8e4;border:1px solid #416069;border-radius:6px;padding:7px;font-size:.75rem}.scene-label{z-index:2}.panel{position:absolute;z-index:4;right:18px;top:18px;width:275px;padding:17px;border-radius:10px;background:#0e1b21e8}.timeline-card{position:absolute;z-index:4;left:22px;right:330px;bottom:78px;padding:14px 16px;border-radius:10px;background:#0e1b21e8}.timeline-card svg{height:145px}.slider{position:absolute;z-index:4;left:22px;right:330px;bottom:18px;margin:0;padding:10px 15px;border:1px solid #375159;border-radius:8px;background:#0e1b21e8}.scene-note{z-index:2;right:20px;bottom:14px;border-radius:7px;padding:7px 10px;font-size:.68rem}@media(max-width:900px){header{padding:0 14px}.panel{right:12px;top:12px;width:250px}.timeline-card{left:12px;right:12px;bottom:74px}.slider{left:12px;right:12px;bottom:12px}.stage-wrap{height:calc(100vh - 68px);min-height:650px}}@media(max-width:600px){header{height:62px}.stage-wrap{height:calc(100vh - 62px);min-height:740px}.panel{left:12px;right:12px;width:auto}.timeline-card{bottom:74px}.slider{bottom:10px}.pill{font-size:.6rem;padding:6px 8px}}
+    .ops-card{margin-top:14px;padding-top:13px;border-top:1px solid #29434b}.ops-card h3{margin:0 0 8px;font-size:.82rem;color:#d8e8e4}.ops-card p{margin:4px 0;color:#b9d5d4;font-size:.75rem;line-height:1.4}.ops-card b{color:#eef6f3}
+    .thermal-bg{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#081118}.thermal-bg canvas{display:block;width:100%;height:100%}
+  </style>
+</head>
+<body>
+  <div class="thermal-bg" id="thermalBg"><canvas id="thermalCanvas" aria-hidden="true"></canvas></div>
+  <header>
+    <div><div class="eyebrow">HeatWatch · Livestock heat intelligence command center</div><h1>Today's farm heat plan</h1><p class="sub">Concho County, Texas · Powered by FortyGuard Heat Intelligence</p></div>
+    <div class="pill" id="modeBadge">FORTYGUARD CONNECTED</div>
+  </header>
+  <main class="layout">
+    <section class="stage-card">
+      <div class="stage-wrap" id="stage">
+        <div class="stage-overlay"><div class="toggle"><button id="ranchBtn" class="active">RANCH VIEW</button><button id="mapBtn">HEATMAP VIEW</button></div><button id="resetCamera" class="camera-reset">RESET CAMERA</button></div>
+        <div class="scene-note">Visual simulation of the selected HeatWatch state · terrain is illustrative</div>
+        <div class="scene-label label-sheep">SHEEP · <span id="sheepLabel">Grazing</span></div>
+        <div class="scene-label label-water">WATER · <span id="waterLabel">Available</span></div>
+        <div class="scene-label label-shade">SHADE AREA · Recommended</div>
+        <div class="scene-label label-workers">WORKERS · <span id="workerLabel">Working</span></div>
+        <div class="context" id="context"></div>
+        <div id="mapPanel" class="map-panel"><canvas id="mapCanvas" aria-label="Concho County FortyGuard grid"></canvas></div>
+      </div>
+      <div class="slider" style="padding:0 20px 18px"><div class="slider-head"><span>Analyzed day</span><b id="dateLabel">Loading...</b></div><input id="day" type="range" min="0" max="0" value="0" disabled></div>
+    </section>
+    <aside class="panel">
+      <div class="eyebrow">Live status panel</div><h2>Current conditions</h2>
+      <div class="risk" id="risk"><strong>Loading</strong><small>Reading real Concho GeoJSON...</small></div>
+      <div class="facts"><div class="fact"><small>Daily mean</small><b id="mean">—</b></div><div class="fact"><small>Daily maximum</small><b id="max">—</b></div></div>
+      <div class="section-label">Ranch state</div>
+      <div class="state-row"><span>Livestock</span><b id="sheepState">—</b></div><div class="state-row"><span>Workers</span><b id="workerState">—</b></div><div class="state-row"><span>Grazing / work</span><b id="workState">—</b></div>
+      <div class="section-label">Next recommended action</div><p class="recommend" id="recommend">—</p>
+      <div class="control"><button id="play" class="primary">▶ Play Day</button><button id="pause">Pause</button></div>
+      <div class="section-label">Property / AOI</div>
+      <select id="aoiSelect" aria-label="Property or area of interest"><option value="concho">Concho County supplied analysis</option></select>
+      <button id="runLive" class="run-live">Run live FortyGuard analysis</button>
+      <p class="sub" id="liveStatus" style="font-size:.68rem;margin-top:8px">Environmental intelligence available · API key secured server-side.</p>
+      <div class="section-label">Today's action plan</div>
+      <div id="plan" class="recommend">Loading HeatWatch recommendations...</div>
+      <div class="ops-card" id="livestockPlan"><h3>Livestock operations</h3><p>Loading HeatWatch guidance...</p></div>
+      <div class="ops-card" id="workerPlan"><h3>Worker operations</h3><p>Loading HeatWatch guidance...</p></div>
+      <div class="ops-card" id="exceedanceCard"><h3>Hours above 90&deg;F <span style="font-weight:400;color:#8faeb2">(exceedance)</span></h3><p id="exceedanceBody">Peak temperature alone understates risk at ranch scale &mdash; duration matters more. Run a FortyGuard exceedance analysis across the full analyzed period to see hours spent above threshold.</p><button id="runExceedance" class="run-live" style="margin-top:8px">Check exceedance hours</button></div>
+      <details class="details"><summary>Why this action?</summary><p id="why">FortyGuard temperature data → HeatWatch rule → operational guidance.</p></details>
+    </aside>
+    <section class="timeline-card"><div class="eyebrow">HeatWatch analysis</div><h2>Temperature timeline · select a day to update the ranch</h2><div id="timeline"></div><div class="legend"><span><i class="dot" style="background:#9dd8b5"></i>LOW</span><span><i class="dot" style="background:#e4c777"></i>MODERATE</span><span><i class="dot" style="background:#e28e59"></i>HIGH</span><span><i class="dot" style="background:#db6272"></i>EXTREME</span></div><p class="sub" style="font-size:.75rem;margin-top:12px">The supplied FortyGuard file contains daily summaries, not hourly observations. The control therefore advances through actual analyzed dates; no intraday values are invented.</p></section>
+  </main>
+  <script>
+    (function () {
+      // Ambient background heat-trail effect — vanilla-JS port of a React
+      // canvas component. Runs as its own independent rAF loop behind the
+      // ranch scene; does not touch the Three.js stage or its render loop.
+      const canvas = document.getElementById("thermalCanvas");
+      const container = document.getElementById("thermalBg");
+      if (!canvas || !container) return;
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) return;
+
+      const resolution = 28;      // grid cell size in px — lower = chunkier, higher = smoother
+      const coolingFactor = 0.965; // per-frame decay; higher = longer trails
+
+      // Palette stops matched to the page's existing dark navy / teal / orange theme
+      // instead of the original magma purple-to-yellow ramp.
+      const stops = [
+        [8, 17, 24],     // background navy
+        [30, 72, 68],    // deep teal
+        [185, 223, 207], // #b9dfcf accent teal
+        [239, 170, 114], // #efaa72 accent orange
+      ];
+      function thermalColor(t) {
+        t = Math.min(1, Math.max(0, t));
+        const scaled = t * (stops.length - 1);
+        const i = Math.min(stops.length - 2, Math.floor(scaled));
+        const f = scaled - i;
+        const a = stops[i], b = stops[i + 1];
+        const r = a[0] + (b[0] - a[0]) * f, g = a[1] + (b[1] - a[1]) * f, bch = a[2] + (b[2] - a[2]) * f;
+        return `rgb(${r | 0}, ${g | 0}, ${bch | 0})`;
+      }
+
+      let grid, cols = 0, rows = 0, width = 0, height = 0;
+      const mouse = { x: -1000, y: -1000, prevX: -1000, prevY: -1000, active: false };
+
+      function resize() {
+        width = container.offsetWidth;
+        height = container.offsetHeight;
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cols = Math.ceil(width / resolution);
+        rows = Math.ceil(height / resolution);
+        grid = new Float32Array(cols * rows).fill(0);
+      }
+
+      function handleMouseMove(e) {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+      }
+      function handleMouseLeave() { mouse.active = false; }
+
+      function update() {
+        if (mouse.active) {
+          const dx = mouse.x - mouse.prevX, dy = mouse.y - mouse.prevY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const steps = Math.ceil(dist / (resolution / 2));
+          for (let s = 0; s <= steps; s++) {
+            const t = steps > 0 ? s / steps : 0;
+            const x = mouse.prevX + dx * t, y = mouse.prevY + dy * t;
+            const col = Math.floor(x / resolution), row = Math.floor(y / resolution);
+            const radius = 2;
+            for (let i = -radius; i <= radius; i++) {
+              for (let j = -radius; j <= radius; j++) {
+                const c = col + i, r = row + j;
+                if (c >= 0 && c < cols && r >= 0 && r < rows) {
+                  const d = Math.sqrt(i * i + j * j);
+                  if (d <= radius) {
+                    const idx = c + r * cols;
+                    grid[idx] = Math.min(1, grid[idx] + 0.3 * (1 - d / radius));
+                  }
+                }
+              }
+            }
+          }
+        }
+        mouse.prevX = mouse.x;
+        mouse.prevY = mouse.y;
+
+        ctx.fillStyle = "#081118";
+        ctx.fillRect(0, 0, width, height);
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const idx = c + r * cols;
+            const temp = grid[idx];
+            grid[idx] *= coolingFactor;
+            if (temp > 0.05) {
+              const x = c * resolution, y = r * resolution;
+              const size = resolution * (0.8 + temp * 0.5);
+              const offset = (resolution - size) / 2;
+              ctx.fillStyle = thermalColor(temp);
+              ctx.globalAlpha = Math.min(0.5, temp);
+              ctx.fillRect(x + offset, y + offset, size, size);
+              ctx.globalAlpha = 1;
+            }
+          }
+        }
+        requestAnimationFrame(update);
+      }
+
+      window.addEventListener("resize", resize);
+      window.addEventListener("mousemove", handleMouseMove);
+      window.addEventListener("mouseleave", handleMouseLeave);
+      resize();
+      update();
+    })();
+  </script>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161/build/three.module.js"}}</script>
+  <script type="module">
+    import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.161/build/three.module.js";
+    import {OrbitControls} from "https://cdn.jsdelivr.net/npm/three@0.161/examples/jsm/controls/OrbitControls.js";
+    const DATA_URL="/api/analysis", THRESHOLDS={caution:85,high:90,extreme:100};
+    const colors={LOW:"#9dd8b5",MODERATE:"#e4c777",HIGH:"#e28e59",EXTREME:"#db6272"};
+    const $=id=>document.getElementById(id), esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+    const level=v=>v>=THRESHOLDS.extreme?"EXTREME":v>=THRESHOLDS.high?"HIGH":v>=THRESHOLDS.caution?"MODERATE":"LOW";
+    let rows=[], selected=0, playing=false, timer, scene, camera, renderer, controls, actors=[], targets={};
+    function aggregate(features,dates){return dates.map(date=>{const vals=features.map(f=>f.properties?.[date]).filter(v=>v&&typeof v.max==="number");const avg=k=>vals.reduce((s,v)=>s+v[k],0)/vals.length;const max=avg("max");return {date,mean:avg("mean"),min:avg("min"),max,level:level(max)}})}
+    function datesOf(features){return [...new Set(features.flatMap(f=>Object.keys(f.properties||{}).filter(k=>/^2026-\d\d-\d\d$/.test(k))))].sort()}
+    function bboxAoi(features){const pairs=features.flatMap(f=>f.geometry.coordinates.flat(2)),xs=pairs.filter((_,i)=>i%2===0),ys=pairs.filter((_,i)=>i%2),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);return {type:"FeatureCollection",features:[{type:"Feature",properties:{name:"Concho County supplied bounds"},geometry:{type:"Polygon",coordinates:[[[minX,minY],[maxX,minY],[maxX,maxY],[minX,maxY],[minX,minY]]]}}]}}
+    function makeTimeline(){const W=1200,H=190,L=42,R=18,T=16,B=32,lo=Math.floor(Math.min(...rows.map(r=>r.min))-1),hi=Math.ceil(Math.max(...rows.map(r=>r.max))+1),x=i=>L+i*(W-L-R)/(rows.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo),grid=[0,.5,1].map(f=>{const yy=T+f*(H-T-B),v=lo+(hi-lo)*(1-f);return `<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#34505a"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="#8faeb2" font-size="11">${v.toFixed(0)}°</text>`}).join(""),bands=rows.map((r,i)=>`<rect x="${x(i)-14}" y="${T}" width="28" height="${H-T-B}" fill="${colors[r.level]}" opacity=".16"><title>${r.date}: ${r.level}</title></rect>`).join(""),line=f=>`<polyline points="${rows.map((r,i)=>`${x(i)},${y(r[f])}`).join(" ")}" fill="none" stroke="${f==="mean"?"#b9dfcf":"#efaa72"}" stroke-width="3"/>`,labels=rows.map((r,i)=>i%Math.max(1,Math.ceil(rows.length/8))===0?`<text x="${x(i)}" y="${H-10}" text-anchor="middle" fill="#8faeb2" font-size="10">${r.date.slice(5)}</text>`:"").join(""),cursor=`<line id="cursor" x1="${x(selected)}" x2="${x(selected)}" y1="${T}" y2="${H-B}" stroke="#fff" stroke-width="2" opacity=".85"/>`;$("timeline").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="FortyGuard temperature timeline">${grid}${bands}${line("mean")}${line("max")}${labels}${cursor}</svg>`}
+    function setup3d(){scene=new THREE.Scene();scene.background=new THREE.Color("#a8beb7");scene.fog=new THREE.Fog("#a8beb7",24,46);camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(14,15,18);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;$("stage").insertBefore(renderer.domElement,$("mapPanel"));controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,0,0);controls.enableDamping=true;controls.maxPolarAngle=1.45;controls.saveState();const hemi=new THREE.HemisphereLight("#d9f2ed","#3a4436",2.2);scene.add(hemi);const sun=new THREE.DirectionalLight("#fff0c9",3.1);sun.position.set(-10,18,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);const terrain=new THREE.PlaneGeometry(26,22,28,24);const pos=terrain.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getY(i);pos.setZ(i,.16*Math.sin(x*.7)+.12*Math.cos(z*.55)+.06*Math.sin((x+z)*1.8))}terrain.rotateX(-Math.PI/2);terrain.computeVertexNormals();const ground=new THREE.Mesh(terrain,new THREE.MeshStandardMaterial({color:"#8d986b",roughness:1}));ground.position.y=-.2;ground.receiveShadow=true;scene.add(ground);addRanch();resize();window.addEventListener("resize",resize);animate()}
+    function box(name,pos,size,color){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),new THREE.MeshStandardMaterial({color,roughness:.85}));m.position.set(...pos);m.castShadow=m.receiveShadow=true;m.userData={name};scene.add(m);return m}
+    function addTree(x,z,s){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*s,.25*s,1.5*s,10),new THREE.MeshStandardMaterial({color:"#624c36",roughness:1}));trunk.position.set(x,.65*s,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.DodecahedronGeometry(1.05*s,1),new THREE.MeshStandardMaterial({color:"#4f684b",roughness:1}));crown.position.set(x,1.55*s,z);crown.castShadow=true;scene.add(crown)}
+    function addRanch(){const pond=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.5,.14,32),new THREE.MeshStandardMaterial({color:"#3b8490",roughness:.25,metalness:.05}));pond.scale.z=.7;pond.position.set(3,.04,2);pond.receiveShadow=true;scene.add(pond);box("shade structure",[3,1.05,-2],[4,2.1,3],"#536653");const roof=box("shade roof",[3,2.2,-2],[4.5,.18,3.5],"#3c4b3c");roof.material.color.set("#3d4c3d");box("ranch building",[-4,1,-2],[3,2,2.6],"#a98362");box("barn roof",[-4,2.15,-2],[3.3,.2,2.8],"#75483a");for(let i=0;i<7;i++)box("fence",[-8+i*2.5,.55,5],[1.7,.9,.12],"#b29a70");for(let i=0;i<7;i++)box("fence",[-8+i*2.5,.55,-5],[1.7,.9,.12],"#b29a70");for(let i=0;i<10;i++)addTree(-7+(i%5)*3.1,-3+(i%2)*7,.65+(i%3)*.12);const path=new THREE.Mesh(new THREE.PlaneGeometry(3,14),new THREE.MeshStandardMaterial({color:"#a6865f",roughness:1}));path.rotation.x=-Math.PI/2;path.rotation.z=.4;path.position.set(-.5,.03,0);scene.add(path);targets={sheep:new THREE.Vector3(3,0,1.5),workers:new THREE.Vector3(3,0,-1)};for(let i=0;i<6;i++)actors.push(actor("sheep",new THREE.Vector3(-5+(i%3)*1.8,.25,-1+(i%2)*1.5),i));for(let i=0;i<3;i++)actors.push(actor("worker",new THREE.Vector3(-4+i*1.4,.5,2),i))}
+    function actor(type,pos,i){const group=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:type==="sheep"?"#e8e9df":"#b87448",roughness:.9}),body=new THREE.Mesh(new THREE.SphereGeometry(type==="sheep"? .48:.35,16,10),mat);body.scale.set(1.25,1,.75);body.castShadow=true;group.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.24,12,10),mat);head.position.set(.45,.08,0);head.castShadow=true;group.add(head);for(let j=0;j<4;j++){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.06,.38,7),mat);leg.position.set((j%2?-.22:.22),-.32,(j<2?-.22:.22));leg.castShadow=true;group.add(leg)}group.position.copy(pos);group.userData={name:type==="sheep"?"Sheep group":"Ranch workers",type,index:i};scene.add(group);return group}
+    function resize(){const r=$("stage").getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
+    function animate(){requestAnimationFrame(animate);controls?.update();actors.forEach(a=>{const risk=rows[selected]?.level, move=risk==="HIGH"||risk==="EXTREME", target=targets[a.userData.type==="sheep"?"sheep":"workers"];const base=a.userData.type==="sheep"?new THREE.Vector3(-4+(a.userData.index%3)*1.8,.25,-1+(a.userData.index%2)*1.5):new THREE.Vector3(-4+a.userData.index*1.4,.5,2);const t=move?target:base;a.position.lerp(new THREE.Vector3(t.x+(a.userData.index%2)*.25,t.y,t.z+(a.userData.index%3)*.25),.025);a.rotation.y+=.002});renderer.render(scene,camera)}
+    function update(){const r=rows[selected];$("day").value=selected;$("dateLabel").textContent=r.date;$("mean").textContent=r.mean.toFixed(1)+" °F";$("max").textContent=r.max.toFixed(1)+" °F";$("risk").style.borderColor=colors[r.level];$("risk").style.background=colors[r.level]+"22";$("risk").innerHTML=`<strong style="color:${colors[r.level]}">${r.level}</strong><small>${r.date} · HeatWatch application assessment</small>`;const moving=r.level==="HIGH"||r.level==="EXTREME";$("sheepState").textContent=moving?"Moving to shade / water":"Grazing";$("workerState").textContent=moving?"Water break":"Outdoor work";$("workState").textContent=moving?"Reduced / paused":"Normal";$("sheepLabel").textContent=moving?"Moving to shade":"Grazing";$("workerLabel").textContent=moving?"Water break":"Working";$("waterLabel").textContent=moving?"Increased use":"Available";$("recommend").textContent=moving?"Reduce prolonged strenuous outdoor activity; increase water, shade, and break planning.":"Normal grazing and outdoor work can continue with HeatWatch monitoring."; $("livestockPlan").innerHTML=`<h3>Livestock operations</h3><p><b>Sheep · ${r.level}</b><br>${moving?"Move toward shade/water and limit handling.":"Grazing can continue with monitoring."}<br>Next check: ${moving?"now":"before the next risk change"}</p>`;$("workerPlan").innerHTML=`<h3>Worker operations</h3><p><b>Outdoor tasks · ${r.level}</b><br>${moving?"Take a water break and defer strenuous work.":"Complete planned outdoor work with monitoring."}<br>Status: ${moving?"break / reassess":"planned"}</p>`;$("why").textContent=`FortyGuard daily maximum ${r.max.toFixed(1)} °F → threshold rule (${r.level}) → ${moving?"move livestock toward shade/water and begin worker breaks":"continue grazing/work with monitoring"}.`;if(scene){scene.background.set(r.level==="EXTREME"?"#c47f72":r.level==="HIGH"?"#aeb3a0":"#a8beb7");scene.fog.color.copy(scene.background);scene.fog.near=r.level==="EXTREME"?17:24}const c=document.getElementById("cursor");if(c){const x=42+selected*(1200-42-18)/(rows.length-1);c.setAttribute("x1",x);c.setAttribute("x2",x)}}
+    function mapDraw(features){const c=$("mapCanvas"),box=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=box.width*d;c.height=box.height*d;const ctx=c.getContext("2d");ctx.scale(d,d);const coords=features.flatMap(f=>f.geometry.coordinates.flat(2)), xs=coords.filter((_,i)=>i%2===0),ys=coords.filter((_,i)=>i%2),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),sx=v=>(v-minX)/(maxX-minX)*(box.width-24)+12,sy=v=>box.height-(v-minY)/(maxY-minY)*(box.height-24)-12;features.forEach(f=>{const p=f.geometry.coordinates[0];ctx.beginPath();p.forEach((pair,i)=>i?ctx.lineTo(sx(pair[0]),sy(pair[1])):ctx.moveTo(sx(pair[0]),sy(pair[1])));ctx.closePath();ctx.fillStyle=colors[rows[selected].level]+"88";ctx.strokeStyle="#57736c55";ctx.fill();ctx.stroke()});ctx.fillStyle="#263b3b";ctx.font="700 13px system-ui";ctx.fillText("Concho County · supplied FortyGuard grid",16,24)}
+    function toggleMap(show,features){$("mapPanel").style.display=show?"block":"none";renderer.domElement.style.display=show?"none":"block";$("ranchBtn").classList.toggle("active",!show);$("mapBtn").classList.toggle("active",show);if(show)mapDraw(features)}
+    fetch(DATA_URL).then(r=>{if(!r.ok)throw Error(`Could not load HeatWatch analysis (${r.status})`);return r.json()}).then(data=>{const features=data.features||[],dates=datesOf(features);rows=data.rows||aggregate(features,dates);$("modeBadge").textContent="FORTYGUARD CONNECTED";$("liveStatus").textContent=data.mode==="live"?"Live environmental intelligence · API key secured server-side.":"Environmental intelligence available · API key secured server-side.";const low=rows.filter(r=>r.level==="LOW").map(r=>r.date),moderate=rows.filter(r=>r.level==="MODERATE").map(r=>r.date),high=rows.filter(r=>r.level==="HIGH"||r.level==="EXTREME").map(r=>r.date);$("plan").innerHTML=`<b>Preferred grazing / work:</b> ${low.length?low.join(", "):"No LOW dates observed"}<br><b>Increased monitoring:</b> ${moderate.length?moderate.join(", "):"No MODERATE dates observed"}<br><b>High-risk dates:</b> ${high.length?high.join(", "):"None observed"}<br><br><b>Critical checks:</b> verify water and shade before MODERATE-or-higher dates; reduce strenuous outdoor work during HIGH/EXTREME dates.`;$("day").max=rows.length-1;$("day").disabled=false;setup3d();makeTimeline();update();$("day").addEventListener("input",e=>{selected=+e.target.value;update();if($("mapPanel").style.display!=="none")mapDraw(features)});$("play").addEventListener("click",()=>{playing=true;clearInterval(timer);timer=setInterval(()=>{selected=(selected+1)%rows.length;update()},900)});$("pause").addEventListener("click",()=>{playing=false;clearInterval(timer)});$("ranchBtn").addEventListener("click",()=>toggleMap(false,features));$("mapBtn").addEventListener("click",()=>toggleMap(true,features));$("resetCamera").addEventListener("click",()=>controls.reset());$("runLive").addEventListener("click",async()=>{const button=$("runLive");button.disabled=true;const submittedDate=rows[0].date;$("liveStatus").textContent="Submitting one live FortyGuard heatmap analysis · API key secured server-side...";try{const response=await fetch("/api/analysis",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({polygon_aoi:bboxAoi(features),start_date:submittedDate,filter_type:3,granularity:100})});const result=await response.json();if(!response.ok)throw Error(result.error||"Live analysis request failed");$("liveStatus").textContent=`Live activity ${result.activity_id} is processing.`;    const poll=setInterval(async()=>{try{const statusResponse=await fetch(`/api/analysis/${result.activity_id}?start_date=${encodeURIComponent(submittedDate)}`),status=await statusResponse.json();if(status.status==="completed"||status.status==="failed"){clearInterval(poll);if(status.status==="completed"){const r=status.rows&&status.rows[0];$("liveStatus").textContent=r?`Live analysis complete for ${r.date}: mean ${r.mean.toFixed(1)}°F, max ${r.max.toFixed(1)}°F (${r.level}). This run is not persisted — note it down or re-run to see it again.`:"Live analysis complete.";button.disabled=false;button.textContent="Run live FortyGuard analysis";return}$("liveStatus").textContent=`Live analysis failed: ${status.error||"unknown error"}`;button.disabled=false}}catch(error){clearInterval(poll);$("liveStatus").textContent=`Status polling failed: ${error.message}`;button.disabled=false}},3000)}catch(error){$("liveStatus").textContent=`Live analysis unavailable: ${error.message}`;button.disabled=false}});
+    function renderExceedance(state){const body=$("exceedanceBody"),btn=$("runExceedance");if(!state||state.status==="not_run"){return}if(state.status==="processing"){body.textContent="Running FortyGuard exceedance analysis across the full date range... this can take a minute.";btn.disabled=true;return}if(state.status==="failed"){body.textContent=`Exceedance analysis failed: ${state.error||"unknown error"}`;btn.disabled=false;return}if(state.status==="completed"){body.innerHTML=`Across the analyzed ${esc(rows[0].date)}&ndash;${esc(rows.at(-1).date)} window, grid cells spent <b>${state.mean_hours.toFixed(1)} hours</b> above ${state.threshold_f}&deg;F on average (range ${state.min_hours.toFixed(1)}&ndash;${state.max_hours.toFixed(1)} hours across ${state.n_cells} cells). This is duration exposure, not peak temperature &mdash; use it to size water/shade breaks.`;btn.disabled=false;btn.textContent="Re-run exceedance analysis"}}
+    fetch("/api/exceedance").then(r=>r.json()).then(renderExceedance).catch(()=>{});
+    $("runExceedance").addEventListener("click",async()=>{const btn=$("runExceedance");btn.disabled=true;$("exceedanceBody").textContent="Submitting FortyGuard exceedance request...";const thresholdF=90;try{const response=await fetch("/api/exceedance",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({polygon_aoi:bboxAoi(features),start_date:rows[0].date,end_date:rows.at(-1).date,threshold_f:thresholdF})});const result=await response.json();if(!response.ok)throw Error(result.error||"Exceedance request failed");renderExceedance({status:"processing"});const poll=setInterval(async()=>{try{const statusResponse=await fetch(`/api/exceedance/${result.activity_id}?threshold_f=${thresholdF}`),status=await statusResponse.json();if(status.status==="completed"||status.status==="failed"){clearInterval(poll);renderExceedance(status)}}catch(error){clearInterval(poll);$("exceedanceBody").textContent=`Status polling failed: ${error.message}`;btn.disabled=false}},3000)}catch(error){$("exceedanceBody").textContent=`Exceedance analysis unavailable: ${error.message}`;btn.disabled=false}});
+    renderer.domElement.addEventListener("pointerdown",e=>{const rect=renderer.domElement.getBoundingClientRect(),mouse=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),ray=new THREE.Raycaster();ray.setFromCamera(mouse,camera);const hit=ray.intersectObjects(actors,true)[0];if(hit){const a=hit.object.parent;const moving=rows[selected].level==="HIGH"||rows[selected].level==="EXTREME";$("context").style.display="block";$("context").innerHTML=`<strong>${a.userData.name}</strong>${moving?"HeatWatch state: moving to water / shade.":"HeatWatch state: normal grazing / outdoor work."}`}})}).catch(e=>{$("risk").innerHTML=`<strong style="color:#ef9b9b">Data unavailable</strong><small>${esc(e.message)}</small>`});
+  </script>
+</body>
+</html>

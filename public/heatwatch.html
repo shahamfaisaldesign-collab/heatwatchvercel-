@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HeatWatch — Concho County</title>
+  <style>
+    :root{font-family:system-ui,sans-serif;color:#182236;background:#f4f7fb}body{max-width:1180px;margin:auto;padding:26px 18px 60px}h1{margin:0;font-size:2rem}h2{font-size:1.05rem;margin:0 0 12px}.sub,.note{color:#5d687b}.sub{margin:4px 0 22px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.card{background:#fff;border:1px solid #dce3ee;border-radius:12px;padding:18px;box-shadow:0 2px 8px #243b5310;margin-top:14px}.hero{border-left:6px solid #d05a2a}.value{font-size:1.45rem;font-weight:750}.status{display:inline-block;border-radius:999px;padding:5px 10px;font-weight:750}.LOW{background:#d9f2e3;color:#17633a}.MODERATE{background:#fff0c2;color:#765414}.HIGH{background:#ffd9b8;color:#8a3b12}.EXTREME{background:#ffd0d8;color:#8c1d32}.timeline{overflow:auto}.timeline svg{display:block;min-width:760px;width:100%;height:330px}.legend{display:flex;gap:16px;flex-wrap:wrap;color:#5d687b;font-size:.9rem}.swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px}.decision{border:2px solid #168b8b}.decision strong{display:block;color:#5d687b;font-size:.73rem;letter-spacing:.08em}.decision p{margin:5px 0 0;font-size:1.02rem;font-weight:650}.chain{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:stretch}.chain div{padding:13px;background:#eef5f6;border-radius:8px;font-weight:650}.chain span{display:block;color:#0b6565;font-size:.74rem;margin-bottom:5px}.error{color:#a11;font-weight:650}@media(max-width:650px){body{padding:20px 12px}.chain{grid-template-columns:1fr}.chain div:after{content:"↓";display:block;text-align:center;margin-top:8px;color:#168b8b}.chain div:last-child:after{content:""}}
+  </style>
+</head>
+<body>
+  <h1>HeatWatch</h1><p class="sub">Concho County, Texas · Livestock &amp; Worker Heat Intelligence</p>
+  <main id="app"><p>Loading real FortyGuard-derived analysis...</p></main>
+  <script>
+    const DATA_URL="data/concho_county_june_2026.geojson", CAUTION_F=85, HIGH_F=90, EXTREME_F=100;
+    const esc=v=>String(v??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+    const level=max=>max>=EXTREME_F?"EXTREME":max>=HIGH_F?"HIGH":max>=CAUTION_F?"MODERATE":"LOW";
+    const fmt=v=>typeof v==="number"?v.toFixed(1):"—";
+    const datesOf=features=>[...new Set(features.flatMap(f=>Object.keys(f.properties||{}).filter(k=>/^2026-\d\d-\d\d$/.test(k))))].sort();
+    const makeSvg=(rows)=>{
+      const W=1000,H=300,L=54,R=18,T=18,B=42,lo=Math.floor(Math.min(...rows.map(r=>r.min_f))-1),hi=Math.ceil(Math.max(...rows.map(r=>r.max_f))+1);
+      const x=i=>L+i*(W-L-R)/(rows.length-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo), grid=[0,.25,.5,.75,1].map(f=>{let yy=T+f*(H-T-B),v=lo+(hi-lo)*(1-f);return `<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#dce3ee"/><text x="${L-8}" y="${yy+4}" text-anchor="end" fill="#5d687b" font-size="12">${v.toFixed(0)}</text>`}).join("");
+      const line=(field,color)=>`<polyline points="${rows.map((r,i)=>`${x(i)},${y(r[field])}`).join(" ")}" fill="none" stroke="${color}" stroke-width="3"/>`;
+      const labels=rows.map((r,i)=>i%Math.max(1,Math.ceil(rows.length/8))===0?`<text x="${x(i)}" y="${H-12}" text-anchor="middle" fill="#5d687b" font-size="11">${r.date}</text>`:"").join("");
+      const bands=rows.map((r,i)=>`<rect x="${x(i)-10}" y="${T}" width="20" height="${H-T-B}" fill="${({LOW:"#d9f2e3",MODERATE:"#fff0c2",HIGH:"#ffd9b8",EXTREME:"#ffd0d8"})[r.level]}" opacity=".33"><title>${r.date}: ${r.level}</title></rect>`).join("");
+      return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="FortyGuard temperature by date">${grid}${bands}${line("mean_f","#263f8f")}${line("max_f","#d05a2a")}${labels}<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#9aa8bc"/></svg>`;
+    };
+    fetch(DATA_URL).then(r=>{if(!r.ok)throw Error(`Could not load Concho GeoJSON (${r.status})`);return r.json()}).then(data=>{
+      const features=data.features||[], dates=datesOf(features), rows=dates.map(date=>{const vals=features.map(f=>f.properties?.[date]).filter(v=>v&&typeof v.max==="number");const mean=(field)=>vals.reduce((s,v)=>s+v[field],0)/vals.length;return {date,mean_f:mean("mean"),min_f:mean("min"),max_f:mean("max"),level:level(mean("max"))}});
+      const peak=rows.reduce((a,b)=>b.max_f>a.max_f?b:a), lowest=rows.reduce((a,b)=>b.max_f<a.max_f?b:a), preferred=rows.filter(r=>r.level==="LOW"), monitor=rows.filter(r=>r.level==="MODERATE"), high=rows.filter(r=>r.level==="HIGH"||r.level==="EXTREME");
+      const bounds=features.flatMap(f=>f.geometry.coordinates.flat(2)), minLon=Math.min(...bounds.filter((_,i)=>i%2===0)),maxLon=Math.max(...bounds.filter((_,i)=>i%2===0)),minLat=Math.min(...bounds.filter((_,i)=>i%2),),maxLat=Math.max(...bounds.filter((_,i)=>i%2));
+      const highShare=Math.round(high.length/rows.length*100);
+      document.getElementById("app").innerHTML=`<section class="card hero"><h2>Current heat situation</h2><div class="value"><span class="status ${peak.level}">${peak.level}</span> peak-risk day: ${esc(peak.date)}</div><p>Highest observed grid-average daily maximum: <strong>${fmt(peak.max_f)} °F</strong>. This is a HeatWatch assessment from the supplied FortyGuard grid, not an official FortyGuard classification.</p></section>
+      <section class="card"><h2>Temperature timeline</h2><p class="note">Complete available FortyGuard date range: ${esc(rows[0].date)} through ${esc(rows.at(-1).date)}. Shaded bands show the derived HeatWatch category for each date.</p><div class="timeline">${makeSvg(rows)}</div><div class="legend"><span><i class="swatch" style="background:#263f8f"></i>Grid mean</span><span><i class="swatch" style="background:#d05a2a"></i>Grid daily maximum</span><span>Threshold assumptions: ${CAUTION_F}°F / ${HIGH_F}°F / ${EXTREME_F}°F</span></div></section>
+      <section class="card decision"><h2>Today's Heat Action Plan</h2><div class="grid"><div><strong>PREFERRED GRAZING / WORK</strong><p>${preferred.length?preferred.map(r=>r.date).join(", "):"No LOW dates observed"}</p></div><div><strong>INCREASED MONITORING</strong><p>${monitor.length?monitor.map(r=>r.date).join(", "):"No MODERATE dates observed"}</p></div><div><strong>HIGH-RISK PERIOD</strong><p>${high.length?high.map(r=>r.date).join(", "):"No HIGH/EXTREME dates observed"}</p></div><div><strong>WATER &amp; BREAKS</strong><p>Increase water access, shade checks, and frequent worker/animal breaks on MODERATE or higher dates.</p></div></div></section>
+      <section class="card"><h2>How HeatWatch reached this decision</h2><div class="chain"><div><span>1 · FORTYGUARD DATA</span>Daily Concho County grid summaries</div><div><span>2 · RULE TRIGGERED</span>Daily maximum compared with configurable thresholds</div><div><span>3 · CATEGORY</span><span class="status ${peak.level}">${peak.level}</span> on ${peak.date}</div><div><span>4 · GUIDANCE</span>Reduce prolonged strenuous work; increase water, shade, breaks, and monitoring.</div></div></section>
+      <section class="card"><h2>Measurable outcome</h2><p>Using the complete observed period as the baseline, <strong>${highShare}%</strong> of analyzed dates were HIGH or EXTREME. No before/after exposure reduction is claimed because no current schedule was supplied.</p><p class="note">Lowest observed date: ${esc(lowest.date)} (${fmt(lowest.max_f)} °F maximum). Geographic bounds: ${minLat.toFixed(5)}–${maxLat.toFixed(5)}°N, ${minLon.toFixed(5)}–${maxLon.toFixed(5)}°W. Source: supplied FortyGuard GeoJSON (${features.length.toLocaleString()} grid features).</p></section>`;
+    }).catch(e=>document.getElementById("app").innerHTML=`<p class="error">${esc(e.message)}</p>`);
+  </script>
+</body>
+</html>

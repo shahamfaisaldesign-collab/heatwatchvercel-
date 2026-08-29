@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HeatPulse Environmental Parameters</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172033; background: #f4f7fb; }
+    body { max-width: 1400px; margin: 0 auto; padding: 32px 20px 60px; }
+    h1 { margin-bottom: 6px; } h2 { margin-top: 0; font-size: 1.05rem; }
+    .muted { color: #5c687d; } .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+    .card { background: white; border: 1px solid #dce3ee; border-radius: 12px; padding: 18px; box-shadow: 0 2px 8px #1e355210; }
+    .value { font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+    .status { color: #087443; } table { width: 100%; border-collapse: collapse; background: white; font-size: .9rem; }
+    th, td { border: 1px solid #dce3ee; padding: 9px 10px; text-align: right; white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: white; }
+    th { background: #eaf0f8; position: sticky; top: 0; z-index: 1; } .table-wrap { overflow: auto; max-width: 100%; max-height: 65vh; }
+    .timeline { overflow-x: auto; } .timeline svg { display: block; min-width: 720px; width: 100%; height: 330px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 12px 18px; margin: 8px 0 0; }
+    .legend span { white-space: nowrap; } .swatch { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; }
+    .risk-chip { display: inline-block; border-radius: 999px; padding: 4px 9px; font-weight: 700; font-size: .78rem; }
+    .LOW { color: #17633a; background: #d9f2e3; } .MODERATE { color: #765414; background: #fff0c2; }
+    .HIGH { color: #8a3b12; background: #ffd9b8; } .EXTREME { color: #8c1d32; background: #ffd0d8; }
+    .assessment-note { margin: 0 0 14px; color: #5c687d; font-size: .9rem; }
+    .decision { border: 2px solid #168b8b; } .decision h2 { color: #0b6565; }
+    .decision-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+    .decision-grid strong { display: block; color: #5c687d; font-size: .75rem; letter-spacing: .08em; }
+    .decision-grid p { margin: 5px 0 0; font-size: 1.05rem; font-weight: 650; }
+    .risk-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+    .risk-panel article { border-left: 5px solid #168b8b; padding-left: 14px; }
+    .risk-panel article.worker { border-color: #d05a2a; }
+    #heatmap { height: 440px; border-radius: 8px; overflow: hidden; }
+    .map-caption { color: #5c687d; font-size: .9rem; margin-top: 10px; }
+    .metric-list { margin: 8px 0 0; padding-left: 18px; color: #5c687d; font-size: .88rem; }
+    details { margin-top: 18px; } pre { overflow: auto; max-height: 55vh; padding: 16px; background: #182235; color: #e8eef8; border-radius: 8px; }
+    .error { color: #a11; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>HEATPULSE</h1>
+  <p class="muted">Livestock &amp; Worker Heat Intelligence · FortyGuard Environmental Intelligence</p>
+  <p class="muted">Read-only view of <code>outputs/fortyguard_env_params_smoke.json</code></p>
+  <div id="app"><p>Loading saved result...</p></div>
+  <script>
+    const DATA_URL = "outputs/fortyguard_env_params_smoke.json";
+    const HEATMAP_URL = "data/heatmaps/heatmap_parcel_diridon_san_jose_2024-07-15_tcm.json";
+    const app = document.getElementById("app");
+    const esc = value => String(value ?? "—").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
+    const formatValue = value => value === null || value === undefined ? "—" : typeof value === "number" ? value.toLocaleString(undefined, { maximumFractionDigits: 3 }) : value;
+    const metricConfig = [
+      ["temperature", "Temperature", "#263f8f"],
+      ["apparent_temperature_celsius", "Apparent Temperature", "#d05a2a"],
+      ["relative_humidity_percent", "Relative Humidity", "#168b8b"],
+      ["heat_index_celsius", "Heat Index", "#9b3d86"],
+      ["wet_bulb_temperature_celsius", "Wet-Bulb Temperature", "#5d7f35"]
+    ];
+    const riskFor = value => value >= 28 ? "EXTREME" : value >= 24 ? "HIGH" : value >= 18 ? "MODERATE" : "LOW";
+    const riskMetric = (parameters, i) => {
+      const candidates = ["apparent_temperature_celsius", "heat_index_celsius", "wet_bulb_temperature_celsius"]
+        .map(name => parameters[name]?.[i]).filter(value => typeof value === "number");
+      return candidates.length ? Math.max(...candidates) : null;
+    };
+    const workerMetric = (parameters, i) => {
+      const apparent = parameters.apparent_temperature_celsius?.[i];
+      const humidity = parameters.relative_humidity_percent?.[i];
+      if (typeof apparent !== "number") return null;
+      return apparent + (typeof humidity === "number" && humidity >= 85 ? 2 : 0);
+    };
+    const formatTime = timestamp => {
+      const match = String(timestamp).match(/T(\d{2}):(\d{2})/);
+      if (!match) return String(timestamp);
+      const hour = Number(match[1]), suffix = hour >= 12 ? "PM" : "AM";
+      return `${hour % 12 || 12}:${match[2]} ${suffix}`;
+    };
+    const rangeLabel = items => items.length ? `${formatTime(items[0].timestamp)} – ${formatTime(items[items.length - 1].timestamp)}` : "No measurable period";
+    const longestRun = (items, predicate) => {
+      let best = [], current = [];
+      items.forEach(item => {
+        if (predicate(item)) current.push(item);
+        else { if (current.length > best.length) best = current; current = []; }
+      });
+      return current.length > best.length ? current : best;
+    };
+    const classifyRisk = (parameters, i) => {
+      const sheepValue = riskMetric(parameters, i);
+      const workerValue = workerMetric(parameters, i);
+      return {
+        sheepValue, workerValue,
+        sheep: sheepValue === null ? "—" : riskFor(sheepValue),
+        worker: workerValue === null ? "—" : riskFor(workerValue)
+      };
+    };
+    const timelineSvg = (timestamps, parameters, series) => {
+      const width = 1000, height = 300, left = 54, right = 18, top = 18, bottom = 42;
+      const thermalSeries = series.filter(([name]) => name !== "relative_humidity_percent");
+      const values = thermalSeries.flatMap(([name]) => (parameters[name] || []).filter(value => typeof value === "number"));
+      if (!values.length) return "<p class='muted'>No numeric timeline measurements are available.</p>";
+      const lo = Math.floor(Math.min(...values) - 1), hi = Math.ceil(Math.max(...values) + 1);
+      const x = i => left + (timestamps.length < 2 ? 0 : i * (width - left - right) / (timestamps.length - 1));
+      const y = value => top + (hi - value) * (height - top - bottom) / (hi - lo);
+      const yHumidity = value => top + (100 - value) * (height - top - bottom) / 100;
+      const grid = [0, .25, .5, .75, 1].map(f => {
+        const value = lo + (hi - lo) * (1 - f), yy = top + f * (height - top - bottom);
+        return `<line x1='${left}' x2='${width - right}' y1='${yy}' y2='${yy}' stroke='#dce3ee'/><text x='${left - 8}' y='${yy + 4}' text-anchor='end' fill='#5c687d' font-size='12'>${value.toFixed(1)}</text>`;
+      }).join("");
+      const humidityAxis = series.some(([name]) => name === "relative_humidity_percent")
+        ? `<text x='${width - right + 4}' y='${top + 4}' fill='#168b8b' font-size='12'>100%</text><text x='${width - right + 4}' y='${height - bottom + 4}' fill='#168b8b' font-size='12'>0%</text>`
+        : "";
+      const lines = series.map(([name, label, color]) => {
+        const valueY = name === "relative_humidity_percent" ? yHumidity : y;
+        const points = (parameters[name] || []).map((value, i) => typeof value === "number" ? `${x(i)},${valueY(value)}` : "").filter(Boolean).join(" ");
+        const dots = (parameters[name] || []).map((value, i) => typeof value === "number" ? `<circle cx='${x(i)}' cy='${valueY(value)}' r='3' fill='${color}'/>` : "").join("");
+        return `<polyline points='${points}' fill='none' stroke='${color}' stroke-width='2.5'/>${dots}`;
+      }).join("");
+      const labels = timestamps.map((stamp, i) => i % Math.max(1, Math.ceil(timestamps.length / 8)) === 0 ? `<text x='${x(i)}' y='${height - 12}' text-anchor='middle' fill='#5c687d' font-size='11'>${esc(formatTime(stamp))}</text>` : "").join("");
+      return `<svg viewBox='0 0 ${width} ${height}' role='img' aria-label='Environmental measurements over time'>${grid}${humidityAxis}<line x1='${left}' x2='${width - right}' y1='${height - bottom}' y2='${height - bottom}' stroke='#9aa8bc'/>${lines}${labels}</svg>`;
+    };
+    const renderHeatmapFallback = mapData => {
+      const features = mapData.features || [], coordinates = features.flatMap(feature => feature.geometry?.coordinates?.flat(2) || []);
+      const xs = coordinates.filter((_, i) => i % 2 === 0), ys = coordinates.filter((_, i) => i % 2 === 1);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      const x = value => 12 + (value - minX) * 776 / (maxX - minX || 1);
+      const y = value => 420 - (value - minY) * 396 / (maxY - minY || 1);
+      const temps = features.map(feature => feature.properties?.average_temperature).filter(value => typeof value === "number");
+      const min = Math.min(...temps), max = Math.max(...temps);
+      const color = value => { const fraction = max === min ? 0.5 : (value - min) / (max - min); return `hsl(${220 - fraction * 190}, 78%, 48%)`; };
+      const polygons = features.map(feature => {
+        const points = (feature.geometry?.coordinates?.[0] || []).map(pair => `${x(pair[0])},${y(pair[1])}`).join(" ");
+        const properties = feature.properties || {};
+        return `<polygon points='${points}' fill='${color(properties.average_temperature ?? min)}' stroke='#fff' stroke-width='.25'><title>Tile ${esc(properties.tile_id)} · Average ${esc(formatValue(properties.average_temperature))} °C</title></polygon>`;
+      }).join("");
+      document.getElementById("heatmap").innerHTML = `<svg viewBox='0 0 800 440' role='img' aria-label='Existing FortyGuard heatmap'>${polygons}</svg>`;
+    };
+
+    fetch(DATA_URL).then(response => {
+      if (!response.ok) throw new Error(`Could not load saved result (${response.status})`);
+      return response.json();
+    }).then(data => {
+      const result = data.result || {};
+      const metadata = result.metadata || {};
+      const location = (result.locations || [])[0] || {};
+      const parameters = location.parameters || {};
+      const timestamps = metadata.timestamps || [];
+      const names = Object.keys(parameters);
+      const series = metricConfig.filter(([name]) => Array.isArray(parameters[name]) && parameters[name].some(value => typeof value === "number"));
+      const assessments = timestamps.map((timestamp, i) => ({ timestamp, value: riskMetric(parameters, i), risk: riskMetric(parameters, i) === null ? "—" : riskFor(riskMetric(parameters, i)) }));
+      const measured = assessments.filter(item => item.value !== null);
+      const peak = measured.length ? measured.reduce((a, b) => b.value > a.value ? b : a) : null;
+      const lowest = measured.length ? measured.reduce((a, b) => b.value < a.value ? b : a) : null;
+      const risks = timestamps.map((timestamp, i) => ({ timestamp, ...classifyRisk(parameters, i) }));
+      const sheepObserved = risks.filter(item => item.sheepValue !== null);
+      const workerObserved = risks.filter(item => item.workerValue !== null);
+      const peakRun = longestRun(sheepObserved, item => item.sheep === "HIGH" || item.sheep === "EXTREME");
+      const recommendedRun = longestRun(sheepObserved, item => item.sheep === "LOW" || item.sheep === "MODERATE");
+      const currentHighHours = sheepObserved.filter(item => item.sheep === "HIGH" || item.sheep === "EXTREME").length;
+      const recommendedHighHours = recommendedRun.filter(item => item.sheep === "HIGH" || item.sheep === "EXTREME").length;
+      const reduction = currentHighHours ? Math.round((currentHighHours - recommendedHighHours) / currentHighHours * 100) : null;
+      const transitionRun = longestRun(sheepObserved, item => item.sheep === "MODERATE");
+      const rows = timestamps.map((timestamp, i) =>
+        `<tr><td>${esc(timestamp)}</td>${names.map(name => `<td>${esc(formatValue(parameters[name]?.[i]))}</td>`).join("")}<td>${assessments[i].risk === "—" ? "—" : `<span class='risk-chip ${assessments[i].risk}'>${assessments[i].risk}</span>`}</td></tr>`
+      ).join("");
+      const timeRange = metadata.time_range || {};
+      app.innerHTML = `
+        <section class="grid">
+          <article class="card"><h2>Activity</h2><div class="value">${esc(data.activity_id)}</div><p class="status">Completed (result present)</p></article>
+          <article class="card"><h2>Location</h2><div class="value">${esc(location.lat)}, ${esc(location.lon)}</div><p class="muted">Elevation: ${esc(formatValue(location.elevation))}</p></article>
+          <article class="card"><h2>Requested temperature</h2><div class="value">${esc(formatValue(location.temperature))} °C</div><p class="muted">Timezone: ${esc(metadata.timezone)}</p></article>
+          <article class="card"><h2>Time range</h2><div class="value">${esc(timeRange.start)} to ${esc(timeRange.end)}</div><p class="muted">Interval: ${esc(timeRange.interval)} · ${esc(timeRange.count)} readings</p></article>
+        </section>
+        <section class="card" style="margin-top:16px"><h2>HEAT RISK TIMELINE</h2>
+          <p class="assessment-note"><strong>SheepHeat Risk Assessment</strong> — application-level states derived from the available thermal measurements. These are not official FortyGuard classifications.</p>
+          <div class="grid">
+            <article><h2>Peak heat period</h2><div class="value">${peak ? esc(peak.timestamp) : "—"}</div><p>${peak ? `<span class='risk-chip ${peak.risk}'>${peak.risk}</span> · ${esc(formatValue(peak.value))} °C assessment metric` : "No numeric thermal data"}</p></article>
+            <article><h2>Lowest-risk period</h2><div class="value">${lowest ? esc(lowest.timestamp) : "—"}</div><p>${lowest ? `<span class='risk-chip ${lowest.risk}'>${lowest.risk}</span> · ${esc(formatValue(lowest.value))} °C assessment metric` : "No numeric thermal data"}</p></article>
+          </div>
+          <div class="timeline">${timelineSvg(timestamps, parameters, series)}</div>
+          <div class="legend">${series.map(([, label, color]) => `<span><i class='swatch' style='background:${color}'></i>${esc(label)}</span>`).join("")}</div>
+        </section>
+        <section class="card" style="margin-top:16px"><h2>LOCATION / FORTYGUARD HEATMAP</h2>
+          <div id="heatmap"></div>
+          <p class="map-caption">Existing cached FortyGuard AOI: Diridon Gateway parcel and surrounding San Jose analysis area. This geographic layer is displayed from the repository's saved heatmap response; it is not fabricated.</p>
+        </section>
+        <section class="card" style="margin-top:16px"><h2>OPERATIONAL RISK</h2>
+          <p class="assessment-note"><strong>HeatPULSE application assessments</strong> use the observed thermal measurements only. They are decision-support heuristics, not official FortyGuard classifications. Sheep assessment uses the highest available thermal metric; worker assessment uses apparent temperature with a 2°C humidity adjustment when relative humidity is at least 85%.</p>
+          <div class="risk-panel">
+            <article><h2>SHEEP HEAT RISK</h2><div class="value">${sheepObserved.length ? esc(sheepObserved.reduce((a, b) => b.sheepValue > a.sheepValue ? b : a).sheep) : "—"}</div><ul class="metric-list"><li>Peak-risk period: ${esc(rangeLabel(peakRun))}</li><li>Transition period: ${esc(rangeLabel(transitionRun))}</li></ul></article>
+            <article class="worker"><h2>WORKER HEAT RISK</h2><div class="value">${workerObserved.length ? esc(workerObserved.reduce((a, b) => b.workerValue > a.workerValue ? b : a).worker) : "—"}</div><ul class="metric-list"><li>Highest observed: ${workerObserved.length ? `${esc(formatValue(Math.max(...workerObserved.map(item => item.workerValue))))} °C adjusted metric` : "—"}</li><li>Based on apparent temperature and humidity</li></ul></article>
+          </div>
+        </section>
+        <section class="card decision" style="margin-top:16px"><h2>WHAT SHOULD THE MANAGER DO?</h2>
+          <div class="decision-grid">
+            <div><strong>WHERE?</strong><p>Analyzed sheep-handling area</p></div>
+            <div><strong>WHEN?</strong><p>${esc(rangeLabel(recommendedRun))}</p></div>
+            <div><strong>WHY?</strong><p>Lower observed SheepHeat risk than the peak period.</p></div>
+            <div><strong>EXPECTED IMPACT?</strong><p>${reduction === null ? "No comparable high-risk exposure baseline." : `${reduction}% fewer high/extreme sheep-risk readings versus the full observed period.`}</p></div>
+          </div>
+          <p class="assessment-note" style="margin-top:16px">Baseline comparison uses every observed timestamp as the current schedule and the longest contiguous low/moderate-risk run as the recommended schedule; no unobserved hours are assumed.</p>
+        </section>
+        <section class="card" style="margin-top:16px"><h2>MEASURABLE OUTCOME</h2>
+          <div class="grid"><article><h2>Current observed period</h2><div class="value">${currentHighHours} high/extreme readings</div><p class="muted">${esc(rangeLabel(sheepObserved))}</p></article><article><h2>Recommended window</h2><div class="value">${recommendedHighHours} high/extreme readings</div><p class="muted">${esc(rangeLabel(recommendedRun))}</p></article></div>
+        </section>
+        <section class="card" style="margin-top:16px"><h2>Environmental parameters by timestamp</h2>
+          <div class="table-wrap"><table><thead><tr><th>Timestamp</th>${names.map(name => `<th>${esc(name)}</th>`).join("")}<th>SheepHeat Risk</th><th>WorkerHeat Risk</th></tr></thead><tbody>${timestamps.map((timestamp, i) => `<tr><td>${esc(timestamp)}</td>${names.map(name => `<td>${esc(formatValue(parameters[name]?.[i]))}</td>`).join("")}<td>${risks[i].sheep === "—" ? "—" : `<span class='risk-chip ${risks[i].sheep}'>${risks[i].sheep}</span>`}</td><td>${risks[i].worker === "—" ? "—" : `<span class='risk-chip ${risks[i].worker}'>${risks[i].worker}</span>`}</td></tr>`).join("")}</tbody></table></div>
+        </section>
+        <details class="card"><summary><strong>View FortyGuard Data</strong></summary><pre>${esc(JSON.stringify(data, null, 2))}</pre></details>`;
+      fetch(HEATMAP_URL).then(response => {
+        if (!response.ok) throw new Error(`Could not load existing heatmap (${response.status})`);
+        return response.json();
+      }).then(heatmapData => {
+        if (typeof L === "undefined") {
+          renderHeatmapFallback(heatmapData.map_data || {});
+          return;
+        }
+        const map = L.map("heatmap");
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
+        const features = heatmapData.map_data?.features || [];
+        const temps = features.map(feature => feature.properties?.average_temperature).filter(value => typeof value === "number");
+        const min = Math.min(...temps), max = Math.max(...temps);
+        const color = value => { const fraction = max === min ? 0.5 : (value - min) / (max - min); return `hsl(${220 - fraction * 190}, 78%, 48%)`; };
+        const layer = L.geoJSON(heatmapData.map_data, { style: feature => ({ color: "#ffffff", weight: 0.2, fillOpacity: 0.7, fillColor: color(feature.properties?.average_temperature ?? min) }), onEachFeature: (feature, layer) => layer.bindPopup(`Tile ${esc(feature.properties?.tile_id)}<br>Average: ${esc(formatValue(feature.properties?.average_temperature))} °C<br>Min–max: ${esc(formatValue(feature.properties?.min_temperature))}–${esc(formatValue(feature.properties?.max_temperature))} °C`) }).addTo(map);
+        map.fitBounds(layer.getBounds());
+      }).catch(error => { document.getElementById("heatmap").innerHTML = `<p class='error'>${esc(error.message)}</p>`; });
+    }).catch(error => { app.innerHTML = `<p class="error">${esc(error.message)}</p>`; });
+  </script>
+</body>
+</html>

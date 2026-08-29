@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "api/**/*.py": {
+      "maxDuration": 10
+    }
+  },
+  "rewrites": [
+    { "source": "/", "destination": "/heatwatch_3d.html" }
+  ]
+}
